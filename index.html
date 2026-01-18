@@ -1,112 +1,91 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Smart Irrigation Dashboard</title>
-
-  <!-- Firebase -->
-  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
-
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PlantSense Dashboard 🌱</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <style>
     body {
+      font-family: Arial, sans-serif;
+      background: #e8f5e9;
       margin: 0;
-      font-family: Arial;
-      background: linear-gradient(to right, #e8f5e9, #f1f8e9);
+      padding: 20px;
       text-align: center;
     }
-
-    h1 {
-      padding: 20px;
-      color: #1b5e20;
-    }
-
     .card {
-      width: 90%;
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
       max-width: 350px;
       margin: auto;
-      background: white;
-      padding: 25px;
-      border-radius: 15px;
-      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
     }
-
+    h1 { color: #2e7d32; }
     .value {
-      font-size: 50px;
-      margin: 10px 0;
+      font-size: 40px;
+      font-weight: bold;
     }
-
-    .percent {
-      font-size: 30px;
-      color: #2e7d32;
-    }
-
     .status {
       font-size: 22px;
       margin-top: 10px;
-      font-weight: bold;
     }
-
-    .dry { color: red; }
-    .wet { color: green; }
-
     .motor {
       margin-top: 15px;
-      font-size: 22px;
+      font-size: 20px;
+      padding: 10px;
+      border-radius: 10px;
+      color: white;
     }
+    .on { background: #2e7d32; }
+    .off { background: #c62828; }
   </style>
 </head>
 
 <body>
+  <div class="card">
+    <h1>🌱 PlantSense IoT</h1>
 
-<h1>🌱 Smart Irrigation System</h1>
+    <div class="value" id="moisture">--%</div>
+    <div class="status" id="soilStatus">Checking...</div>
 
-<div class="card">
-  <p>Soil Sensor Value</p>
-  <div class="value" id="rawValue">--</div>
+    <div class="motor off" id="motorStatus">Motor OFF</div>
+  </div>
 
-  <div class="percent" id="percent">--%</div>
+  <script>
+    const firebaseURL =
+      "https://plantsence-iot-default-rtdb.firebaseio.com/soil/value.json";
 
-  <div class="status" id="soilStatus">Checking...</div>
+    function updateData() {
+      fetch(firebaseURL)
+        .then(res => res.json())
+        .then(value => {
+          // Convert raw value to percentage
+          let percent = Math.round((4095 - value) / 4095 * 100);
+          percent = Math.max(0, Math.min(100, percent));
 
-  <div class="motor" id="motorStatus"></div>
-</div>
+          document.getElementById("moisture").innerText =
+            percent + "%";
 
-<script>
-  // Firebase config
-  var firebaseConfig = {
-    databaseURL: "https://plantsence-iot-default-rtdb.firebaseio.com/"
-  };
-
-  firebase.initializeApp(firebaseConfig);
-
-  var soilRef = firebase.database().ref("soil/value");
-
-  soilRef.on("value", function(snapshot) {
-    var value = snapshot.val();
-    document.getElementById("rawValue").innerHTML = value;
-
-    // Convert to percentage
-    var percent = Math.round((value / 4095) * 100);
-    document.getElementById("percent").innerHTML = percent + "% Moisture";
-
-    // Decision logic
-    if (value < 1500) {
-      document.getElementById("soilStatus").innerHTML = "Soil is DRY";
-      document.getElementById("soilStatus").className = "status dry";
-
-      document.getElementById("motorStatus").innerHTML = "🚰 Motor: ON (Watering)";
-      document.getElementById("motorStatus").className = "motor dry";
-    } else {
-      document.getElementById("soilStatus").innerHTML = "Soil is WET";
-      document.getElementById("soilStatus").className = "status wet";
-
-      document.getElementById("motorStatus").innerHTML = "✅ Motor: OFF";
-      document.getElementById("motorStatus").className = "motor wet";
+          if (percent < 40) {
+            document.getElementById("soilStatus").innerText =
+              "Soil is DRY 🌵";
+            document.getElementById("motorStatus").innerText =
+              "Motor ON 💧";
+            document.getElementById("motorStatus").className =
+              "motor on";
+          } else {
+            document.getElementById("soilStatus").innerText =
+              "Soil is WET 🌿";
+            document.getElementById("motorStatus").innerText =
+              "Motor OFF";
+            document.getElementById("motorStatus").className =
+              "motor off";
+          }
+        });
     }
-  });
-</script>
 
+    setInterval(updateData, 2000);
+    updateData();
+  </script>
 </body>
 </html>
