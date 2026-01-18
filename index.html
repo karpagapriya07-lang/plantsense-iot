@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Smart Irrigation Dashboard</title>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: linear-gradient(to right, #e8f5e9, #f1f8e9);
+      text-align: center;
+    }
+
+    h1 {
+      padding: 20px;
+      color: #1b5e20;
+    }
+
+    .card {
+      width: 90%;
+      max-width: 350px;
+      margin: auto;
+      background: white;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+
+    .value {
+      font-size: 50px;
+      margin: 10px 0;
+    }
+
+    .percent {
+      font-size: 30px;
+      color: #2e7d32;
+    }
+
+    .status {
+      font-size: 22px;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+
+    .dry { color: red; }
+    .wet { color: green; }
+
+    .motor {
+      margin-top: 15px;
+      font-size: 22px;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>🌱 Smart Irrigation System</h1>
+
+<div class="card">
+  <p>Soil Sensor Value</p>
+  <div class="value" id="rawValue">--</div>
+
+  <div class="percent" id="percent">--%</div>
+
+  <div class="status" id="soilStatus">Checking...</div>
+
+  <div class="motor" id="motorStatus"></div>
+</div>
+
+<script>
+  // Firebase config
+  var firebaseConfig = {
+    databaseURL: "https://plantsence-iot-default-rtdb.firebaseio.com/"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+
+  var soilRef = firebase.database().ref("soil/value");
+
+  soilRef.on("value", function(snapshot) {
+    var value = snapshot.val();
+    document.getElementById("rawValue").innerHTML = value;
+
+    // Convert to percentage
+    var percent = Math.round((value / 4095) * 100);
+    document.getElementById("percent").innerHTML = percent + "% Moisture";
+
+    // Decision logic
+    if (value < 1500) {
+      document.getElementById("soilStatus").innerHTML = "Soil is DRY";
+      document.getElementById("soilStatus").className = "status dry";
+
+      document.getElementById("motorStatus").innerHTML = "🚰 Motor: ON (Watering)";
+      document.getElementById("motorStatus").className = "motor dry";
+    } else {
+      document.getElementById("soilStatus").innerHTML = "Soil is WET";
+      document.getElementById("soilStatus").className = "status wet";
+
+      document.getElementById("motorStatus").innerHTML = "✅ Motor: OFF";
+      document.getElementById("motorStatus").className = "motor wet";
+    }
+  });
+</script>
+
+</body>
+</html>
